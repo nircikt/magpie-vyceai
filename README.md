@@ -1,6 +1,5 @@
-# Vyce AI magpie provider 插件（原创）
-
-把 [Vyce AI](https://vyceai.com) 接入 magpie 的 provider 插件。**独立原创实现，未 fork 任何仓库。**
+# Vyce AI magpie provider 插件
+把 [Vyce AI](https://vyceai.com) 接入 magpie 的 provider 插件。
 
 ## 生态调研与整合点
 
