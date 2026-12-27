@@ -1,0 +1,55 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+
+const root = new URL("../", import.meta.url)
+const pkg = JSON.parse(readFileSync(new URL("package.json", root), "utf8"))
+
+test("manifest contract", () => {
+  assert.equal(pkg.type, "module")
+  assert.equal(pkg.main, pkg.exports)
+  assert.equal(pkg.magpie.name, "Vyce AI")
+  assert.equal(pkg.magpie.providers.vyceai.id, "vyceai")
+  assert.equal(pkg.magpie.maxConcurrency, 4)
+  assert.ok(pkg.files.includes("tests"))
+  assert.ok(pkg.magpie.icon.startsWith("data:image/svg+xml;base64,"))
+  const svg = Buffer.from(pkg.magpie.icon.split(",")[1], "base64").toString("utf8")
+  assert.ok(svg.startsWith("<svg") && svg.endsWith("</svg>"))
+})
+
+test("entry exports exactly one factory and returns complete hooks", async () => {
+  const mod = await import(new URL("index.mjs", root))
+  const factories = Object.entries(mod).filter(([, v]) => typeof v === "function")
+  assert.equal(factories.length, 1)
+  const hooks = await factories[0][1]({ client: {} }, { fetch: globalThis.fetch })
+  assert.equal(hooks.auth.provider, "vyceai")
+  assert.equal(hooks.provider.id, "vyceai")
+  assert.equal(typeof hooks.config, "function")
+  assert.equal(typeof hooks.auth.loader, "function")
+  assert.equal(typeof hooks.auth.usage, "function")
+  assert.equal(typeof hooks.provider.models, "function")
+  assert.deepEqual(await hooks.auth.checkin(), { outcome: "inactive" })
+})
+
+test("static config models satisfy capability contract", async () => {
+  const { VyceAiPlugin } = await import(new URL("index.mjs", root))
+  const hooks = await VyceAiPlugin({}, {})
+  const cfg = {}
+  await hooks.config(cfg)
+  const models = cfg.provider.vyceai.models
+  assert.ok(Object.keys(models).length >= 2)
+  for (const m of Object.values(models)) {
+    assert.equal(typeof m.id, "string")
+    assert.equal(typeof m.name, "string")
+    assert.ok(m.api.id)
+    assert.equal(m.api.url, "https://vyceai.com/v1")
+    assert.equal(typeof m.free, "boolean")
+    assert.equal(typeof m.tool_call, "boolean")
+    assert.equal(typeof m.capabilities.input.image, "boolean")
+    assert.equal(typeof m.capabilities.output.text, "boolean")
+    assert.ok(Array.isArray(m.modalities.input))
+    assert.equal("apiId" in m, false)
+  }
+  assert.equal(models["gpt-6-luna"].tool_call, true)
+  assert.equal(models["deepseek-v4.1-flash-1214"].capabilities.reasoning, true)
+})
