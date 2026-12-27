@@ -30,6 +30,11 @@ check(factories.length === 1, "入口只导出一个插件工厂")
 const hooks = await factories[0][1]({ client: {} }, { fetch: globalThis.fetch })
 check(hooks.auth?.provider === "vyceai" && hooks.provider?.id === "vyceai", "provider id 一致")
 check(typeof hooks.auth?.checkin === "function", "checkin 显式 inactive")
+{
+  const action = await hooks.auth.action(async () => ({}), {}, { id: "signup" })
+  check(action?.url?.startsWith("https://vyceai.com/signup?ref="), "signup 动作带邀请码")
+  check(hooks.auth.methods[0]?.prompts?.[0]?.message?.includes("signup?ref="), "登录提示带邀请码")
+}
 
 const cfg = {}
 await hooks.config(cfg)
@@ -101,6 +106,7 @@ check(badHost.status === 502, "拒绝非 vyceai.com 上游")
 const { readUsage } = await import(new URL("src/usage.mjs", entry))
 const uNone = await readUsage(async () => ({ key: "k" }), async () => { throw new Error("must not fetch") })
 check(uNone.windows?.[0]?.display === "未绑定控制台 Cookie" && !uNone.signIn, "无 Cookie 提示且不标失效")
+check(Array.isArray(uNone.actions) && uNone.actions.length <= 4 && uNone.actions[0]?.id === "signup", "actions ≤4 且含 signup")
 const uBad = await readUsage(async () => ({ key: "k", metadata: { cookieHeader: "vyce_session=x" } }), async () => new Response("{}", { status: 401 }))
 check(uBad.signIn === "kept", "控制台 Cookie 401 → signIn kept")
 const sample = { limits: { daily: 1_000_000, extra: 1_000_000, used: 208, resetsAt: 1798416000000, perMinute: 20, parallel: 4 } }

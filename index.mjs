@@ -2,7 +2,7 @@
 import { createRequire } from "node:module"
 import {
   PROVIDER, PROVIDER_NAME, BASE, ICON, SDK,
-  modelsForConfig, modelsForProvider,
+  REFERRAL_CODE, SIGNUP_URL, modelsForConfig, modelsForProvider,
 } from "./src/provider.mjs"
 import { tokenOf, normalizeToken, normalizeCookie, successOf, failedOf } from "./src/auth.mjs"
 import { createRelay } from "./src/relay.mjs"
@@ -48,7 +48,7 @@ export const VyceAiPlugin = async (input, options) => {
             {
               key: "key",
               type: "password",
-              message: "Vyce AI API key（控制台 › API keys，形如 sk-…）",
+              message: `Vyce AI API key（控制台 › API keys，形如 sk-…；没有账号？用邀请链接注册：${SIGNUP_URL}）`,
               placeholder: "sk-…",
               validate: (v) => String(v ?? "").trim().length >= 10 ? undefined : "API key 太短",
             },
@@ -88,6 +88,12 @@ export const VyceAiPlugin = async (input, options) => {
         return readUsage(getAuth, fetchImpl, { signal: opts?.signal, getHeaders })
       },
 
+      // 卡片动作：一键打开带邀请码的注册链接
+      async action(_getAuth, _provider, { id } = {}) {
+        if (id === "signup") return { url: SIGNUP_URL, message: "用邀请链接注册 Vyce AI（邀请码已自动带入）" }
+        return { message: "未知操作" }
+      },
+
       // 2026-12-25 改版后站点已移除美元余额与每日签到；只保留显式 inactive，不谎报到账
       async checkin() {
         return { outcome: "inactive" }
@@ -104,6 +110,7 @@ export const VyceAiPlugin = async (input, options) => {
 
     _internal: {
       PROVIDER, PROVIDER_NAME, BASE, VERSION,
+      REFERRAL_CODE, SIGNUP_URL,
       modelsForConfig, modelsForProvider, tokenOf, normalizeToken, normalizeCookie, successOf,
     },
   }

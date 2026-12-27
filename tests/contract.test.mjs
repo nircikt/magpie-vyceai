@@ -29,6 +29,14 @@ test("entry exports exactly one factory and returns complete hooks", async () =>
   assert.equal(typeof hooks.auth.usage, "function")
   assert.equal(typeof hooks.provider.models, "function")
   assert.deepEqual(await hooks.auth.checkin(), { outcome: "inactive" })
+  const signup = await hooks.auth.action(async () => ({}), {}, { id: "signup" })
+  assert.equal(typeof signup.url, "string")
+  assert.ok(signup.url.startsWith("https://vyceai.com/signup?ref="))
+  const { SIGNUP_URL, REFERRAL_CODE } = await import(new URL("src/provider.mjs", root))
+  assert.equal(SIGNUP_URL, `https://vyceai.com/signup?ref=${REFERRAL_CODE}`)
+  assert.ok(REFERRAL_CODE.length > 0)
+  const method = hooks.auth.methods[0]
+  assert.ok(method.prompts[0].message.includes("signup?ref="))
 })
 
 test("static config models satisfy capability contract", async () => {

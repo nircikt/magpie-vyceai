@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (2026-12-28)
+
+- 加入默认邀请码：注册链接 `https://vyceai.com/signup?ref=...` 写进登录提示、卡片按钮（`auth.action` id `signup`）与 README。
+- 额度卡片 `actions` 增加「注册新账号（邀请码已带入）」，≤4 个按钮限制内。
+
 ## 1.0.0 (2026-12-28)
 
 - 原创实现 Vyce AI provider 插件，provider id `vyceai`。

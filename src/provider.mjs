@@ -6,6 +6,9 @@ export const PROVIDER_NAME = "Vyce AI"
 export const SITE = "https://vyceai.com"
 export const BASE = `${SITE}/v1`
 export const DASHBOARD = `${SITE}/api/dashboard`
+// 默认邀请码：新用户从插件注册链接进入时自动带上
+export const REFERRAL_CODE = "b50wpHMp"
+export const SIGNUP_URL = `${SITE}/signup?ref=${REFERRAL_CODE}`
 export const SDK = "@ai-sdk/openai-compatible"
 export const ICON = createRequire(import.meta.url)("../package.json").magpie.icon
 

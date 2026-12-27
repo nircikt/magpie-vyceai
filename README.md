@@ -39,6 +39,14 @@ magpie provider on vyceai
 
 只填 key 也能正常 chat；不填 Cookie 时卡片显示「未绑定控制台 Cookie」。
 
+### 没有账号？用邀请链接注册
+
+插件默认带入邀请码，注册后双方都有邀请奖励（每日 token 加成）：
+
+**https://vyceai.com/signup?ref=b50wpHMp**
+
+额度卡片上也有一个「注册新账号（邀请码已带入）」按钮（`auth.action` id=`signup`），登录提示里同样会显示这条链接。
+
 ## 站点实测参数（2026-12-28）
 
 | 项 | 值 |
