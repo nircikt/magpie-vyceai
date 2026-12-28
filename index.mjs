@@ -1,5 +1,6 @@
 // Vyce AI magpie provider 插件 —— 只做装配，协议细节在 src/
 import { createRequire } from "node:module"
+import { fileURLToPath } from "node:url"
 import {
   PROVIDER, PROVIDER_NAME, SITE, BASE, ICON, SDK,
   REFERRAL_CODE, SIGNUP_URL, modelsForConfig, modelsForProvider,
@@ -9,12 +10,15 @@ import { createRelay } from "./src/relay.mjs"
 import { createCatalogReader } from "./src/catalog.mjs"
 import { readUsage } from "./src/usage.mjs"
 import { browserCookieLogin, profileCandidates, vyceCookieHeader } from "./src/browser.mjs"
+import { controlledBrowserLogin, controlledProfileDir, findControlledExe } from "./src/controlled.mjs"
+import { extensionBridgeLogin, EXT_PORT_BASE, EXT_PORTS } from "./src/extension.mjs"
 import { cookieLogin, KEY_NAME } from "./src/console.mjs"
 import { errorResponse } from "./src/errors.mjs"
 
 const VERSION = createRequire(import.meta.url)("./package.json").version
 const USER_AGENT = `magpie-vyceai/${VERSION}`
 const getHeaders = () => ({ "user-agent": USER_AGENT })
+const EXTENSION_DIR = fileURLToPath(new URL("./extension", import.meta.url))
 
 export const VyceAiPlugin = async (input, options) => {
   const fetchImpl = typeof options?.fetch === "function" ? options.fetch : globalThis.fetch
@@ -88,6 +92,22 @@ export const VyceAiPlugin = async (input, options) => {
           },
         },
         {
+          // 方式④：受控浏览器登录 —— 插件自己的持久 profile，不碰日常浏览器
+          type: "oauth",
+          label: "受控浏览器登录（不动日常浏览器，自动建 Key）",
+          authorize(_inputs, ctx = {}) {
+            return {
+              url: `${SITE}/dashboard`,
+              method: "auto",
+              instructions: "会在独立的小窗口里打开 vyceai；你登录一次就会自动创建 API Key 并关窗（不会动你日常浏览器的标签页）。",
+              callback: (_code, cbCtx = {}) => controlledBrowserLogin({
+                signal: cbCtx?.signal ?? ctx?.signal,
+                deps: { fetchImpl },
+              }),
+            }
+          },
+        },
+        {
           // 方式③：兜底 —— 粘贴控制台 Cookie，校验后同样自动建 Key
           type: "oauth",
           label: "粘贴控制台 Cookie（自动建 Key）",
@@ -109,6 +129,24 @@ export const VyceAiPlugin = async (input, options) => {
               callback: (_code, cbCtx = {}) => cookieLogin(cookie, {
                 signal: cbCtx?.signal ?? ctx?.signal,
                 fetchImpl,
+              }),
+            }
+          },
+        },
+        {
+          // 方式⑤：浏览器扩展桥 —— 不关浏览器、读真实 profile 的登录态（由扩展的 chrome.cookies 授权）
+          type: "oauth",
+          label: "浏览器扩展桥（不关浏览器，自动建 Key）",
+          authorize(_inputs, ctx = {}) {
+            return {
+              url: `${SITE}/dashboard`,
+              method: "auto",
+              instructions:
+                `先在浏览器地址栏打开 chrome://extensions → 打开「开发者模式」→ 点「加载已解压的扩展程序」→ 选择目录：${EXTENSION_DIR}；` +
+                "然后点扩展图标「Vyce AI 登录态桥（Magpie）」→ 点「发送 vyceai 登录态给 Magpie」。本步最多等 120 秒。",
+              callback: (_code, cbCtx = {}) => extensionBridgeLogin({
+                signal: cbCtx?.signal ?? ctx?.signal,
+                deps: { fetchImpl },
               }),
             }
           },
@@ -156,6 +194,8 @@ export const VyceAiPlugin = async (input, options) => {
       PROVIDER, PROVIDER_NAME, SITE, BASE, VERSION, KEY_NAME,
       REFERRAL_CODE, SIGNUP_URL,
       browserCookieLogin, profileCandidates, vyceCookieHeader, cookieLogin,
+      controlledBrowserLogin, controlledProfileDir, findControlledExe,
+      extensionBridgeLogin, EXT_PORT_BASE, EXT_PORTS, EXTENSION_DIR,
       modelsForConfig, modelsForProvider, tokenOf, normalizeToken, normalizeCookie, successOf,
     },
   }

@@ -69,7 +69,7 @@ export async function createApiKey(cookieHeader, name = KEY_NAME, { fetchImpl, b
 }
 
 // 登录成功项：type 最后写；key/access 必须在顶层
-export function successItem({ secret, id, user, cookieHeader, source, keyName = KEY_NAME, at } = {}) {
+export function successItem({ secret, id, user, cookieHeader, source, keyName = KEY_NAME, at , extra = {} } = {}) {
   const accountId = String(user?.email ?? user?.id ?? "")
   return successOf({
     key: secret,
@@ -83,6 +83,7 @@ export function successItem({ secret, id, user, cookieHeader, source, keyName = 
       keyId: id ?? null,
       source,
       importedAt: new Date(at ?? Date.now()).toISOString(),
+      ...extra,
     },
   })
 }

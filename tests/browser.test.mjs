@@ -2,7 +2,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import {
-  browserCookieLogin, profileCandidates, vyceCookieHeader, spawnHeadless, defaultProcessRunning, expandEnv,
+  browserCookieLogin, profileCandidates, vyceCookieHeader, spawnHeadless, expandEnv,
   BROWSER_SPECS,
 } from "../src/browser.mjs"
 import { pickPort, aliveOf, waitForEndpoint, createCdp, stopChild } from "../src/cdp.mjs"
@@ -81,7 +81,6 @@ function baseDeps(over = {}) {
     sleep: async () => {},
     warn: () => {},
     createServer: fakeServer,
-    processRunning: async () => false,
     startTimeoutMs: 500,
     killTimeoutMs: 30,
     ...over,
@@ -150,17 +149,6 @@ test("vyceCookieHeader: 只留 vyceai 域且名字含 session 的，优先 vyce_
 })
 
 // —— 运行检测 / 启动参数 ——
-test("defaultProcessRunning: tasklist 命中 chrome.exe 才算在运行", async () => {
-  const run1 = async () => "\"chrome.exe\",\"1234\",\"Console\",\"1\",\"100\"\r\n"
-  assert.equal(await defaultProcessRunning(["chrome.exe"], { platform: "win32", execImpl: run1 }), true)
-  const run2 = async () => "信息: 没有运行的任务匹配指定标准。\r\n"
-  assert.equal(await defaultProcessRunning(["chrome.exe"], { platform: "win32", execImpl: run2 }), false)
-})
-
-test("defaultProcessRunning: 命令失败按未运行处理", async () => {
-  assert.equal(await defaultProcessRunning(["chrome.exe"], { platform: "win32", execImpl: async () => { throw new Error("no") } }), false)
-})
-
 test("spawnHeadless: 真实 profile + 随机端口 + 无头标志，且挂 error 监听", () => {
   const child = fakeChild()
   const calls = []
@@ -235,13 +223,51 @@ test("browserCookieLogin: 没有任何候选 → failed", async () => {
   assert.match(out.error, /没有找到本机/)
 })
 
-test("browserCookieLogin: 浏览器运行中 → 报错让用户先退出，且不 spawn", async () => {
-  const { deps, spawns } = baseDeps({ processRunning: async () => true })
-  const out = await browserCookieLogin({ deps })
+test("browserCookieLogin: 某 profile 被占用 → 继续下一个，不拖死整个流程", async () => {
+  const chromeRoot = "C:\\Users\\u\\AppData\\Local\\Google\\Chrome\\User Data"
+  const deadChild = fakeChild(1001)
+  deadChild.exitCode = 1
+  const okChild = fakeChild(1002)
+  const spawns = []
+  const out = await browserCookieLogin({
+    deps: {
+      env: { LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local", ProgramFiles: "C:\\PF", "ProgramFiles(x86)": "C:\\PF86" },
+      platform: "win32",
+      exists: (p) => p.endsWith("chrome.exe") || norm(p) === norm(`${chromeRoot}/Default/${COOKIE_REL}`) || norm(p) === norm(`${chromeRoot}/Profile 1/${COOKIE_REL}`),
+      readdir: (root) => (norm(root) === norm(chromeRoot) ? ["Default", "Profile 1"] : []),
+      spawnImpl: (exe, args) => {
+        spawns.push(args.join(" "))
+        return args.some((a) => a === "--profile-directory=Default") ? deadChild : okChild
+      },
+      fetchImpl: async (url) => {
+        const u = String(url)
+        if (u.includes("/json/list")) return jsonRes([{ type: "page", webSocketDebuggerUrl: "ws://p" }])
+        if (u.endsWith("/api/me")) return jsonRes({ user: { id: 3, email: "{{EMAIL_n7tk3h6y}}" } })
+        if (u.endsWith("/api/keys")) return jsonRes({ secret: "sk-p1", id: "k1" })
+        throw new Error("unexpected " + u)
+      },
+      WebSocketImpl: makeWsClass((msg) => {
+        if (msg.method === "Network.getAllCookies") return { cookies: [{ name: "vyce_session", value: "s", domain: ".vyceai.com" }] }
+        if (msg.method === "Browser.close") { okChild.exitCode = 0; return undefined }
+        return {}
+      }),
+      sleep: async () => {}, warn: () => {}, createServer: fakeServer, startTimeoutMs: 200, killTimeoutMs: 30,
+    },
+  })
+  assert.equal(out.type, "success")
+  assert.equal(out.key, "sk-p1")
+  assert.equal(spawns.length, 2)
+  assert.match(spawns[0], /--profile-directory=Default/)
+  assert.match(spawns[1], /--profile-directory=Profile 1/)
+})
+
+test("browserCookieLogin: 候选都被占用 → 报错含占用原因", async () => {
+  const deadChild = fakeChild(2001)
+  deadChild.exitCode = 1
+  const base = baseDeps()
+  const out = await browserCookieLogin({ deps: { ...base.deps, spawnImpl: () => deadChild } })
   assert.equal(out.type, "failed")
-  assert.match(out.error, /Chrome 正在运行/)
-  assert.match(out.error, /请先完全退出/)
-  assert.equal(spawns.length, 0)
+  assert.match(out.error, /该 profile 被占用（浏览器可能还开着）/)
 })
 
 test("browserCookieLogin: 找到 vyce_session → /api/me → /api/keys 成功项齐全", async () => {
@@ -349,7 +375,6 @@ test("browserCookieLogin: Chrome 在运行、Edge 有登录 → 直接用 Edge �
       platform: "win32",
       exists: (p) => p === edgeExe || p.endsWith("chrome.exe") || norm(p) === norm(`${edgeRoot}/Default/${COOKIE_REL}`),
       readdir: (root) => (norm(root) === norm(edgeRoot) ? ["Default"] : []),
-      processRunning: async (names) => names.includes("chrome.exe"),
       spawnImpl: (exe, args) => { spawned.push(exe); return edgeChild },
       fetchImpl: async (url) => {
         const u = String(url)
@@ -383,6 +408,6 @@ test("browserCookieLogin: 已取消 → failed", async () => {
 
 test("BROWSER_SPECS: 四个浏览器都有候选与进程名", () => {
   for (const spec of BROWSER_SPECS.win32) {
-    assert.ok(spec.browser && spec.exe.length > 0 && spec.userData.length > 0 && spec.processes.length > 0)
+    assert.ok(spec.browser && spec.exe.length > 0 && spec.userData.length > 0)
   }
 })

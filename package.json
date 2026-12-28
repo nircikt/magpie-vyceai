@@ -1,19 +1,44 @@
 {
   "name": "magpie-vyceai",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Original magpie provider plugin for Vyce AI: dynamic model catalog, OpenAI/Anthropic dual protocol, daily token quota card",
   "type": "module",
   "main": "./index.mjs",
   "exports": "./index.mjs",
   "license": "MIT",
-  "engines": { "node": "^22.19.0 || >=24.0.0" },
-  "files": ["index.mjs", "src", "scripts/check.mjs", "tests", "README.md", "CHANGELOG.md"],
-  "keywords": ["magpie", "magpie-plugin", "provider", "vyceai", "opencode"],
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "files": [
+    "index.mjs",
+    "src",
+    "extension",
+    "scripts/check.mjs",
+    "tests",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "provider",
+    "vyceai",
+    "opencode"
+  ],
   "magpie": {
     "name": "Vyce AI",
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM3YzVjZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzOGJkZjgiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMTAxMzIyIi8+PHBhdGggZD0iTTI2IDMyaDIwbDE4IDQ2IDE4LTQ2aDIwTDc0IDEwMEg1NEwyNiAzMnoiIGZpbGw9InVybCgjZykiLz48L3N2Zz4=",
-    "providers": { "vyceai": { "id": "vyceai", "name": "Vyce AI", "website": "https://vyceai.com" } },
+    "providers": {
+      "vyceai": {
+        "id": "vyceai",
+        "name": "Vyce AI",
+        "website": "https://vyceai.com"
+      }
+    },
     "maxConcurrency": 4
   },
-  "scripts": { "test": "node --test tests/*.test.mjs", "check": "node scripts/check.mjs" }
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs"
+  }
 }

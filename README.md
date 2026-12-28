@@ -30,33 +30,61 @@ magpie provider on vyceai
 
 或用插件面板添加 `github:nircikt/magpie-vyceai`。
 
+想用「浏览器扩展桥」时，装上插件后插件目录里的 `extension/` 就是随包发布的 MV3 扩展源码（加载步骤见「方式⑤」）。
+
 ## 登录
 
-`magpie plugin login vyceai` 依次输入：
+五种方式，按「要不要关浏览器 / 要不要装扩展」挑一个：
 
-1. **API key**（必填）：vyceai 控制台 › API keys，形如 `sk-vyce-…`（明文只显示一次）。
-2. **控制台 Cookie**（可选）：F12 › Application › Cookies › `vyceai.com`，复制 `vyce_session` 的值，或整条 Cookie 头；留空或填 `-` 跳过。只影响额度卡片，对话不受影响。
+| 方式 | 需要关浏览器 | 需要装扩展 | 适合谁 |
+|---|---|---|---|
+| ① API key | – | – | 想最稳、手动建一把 |
+| ② 读取本机浏览器登录 | **要完全退出** | – | 愿意关浏览器、想直接复用日常登录态 |
+| ③ 受控浏览器登录 | 不用 | – | 浏览器开着、不想装扩展（推荐默认） |
+| ④ 粘贴控制台 Cookie | 不用 | – | 手动复制 cookie 兜底 |
+| ⑤ 浏览器扩展桥 | 不用 | 要 | 不关浏览器、也不想开小窗 |
 
-只填 key 也能正常 chat；不填 Cookie 时卡片显示「未绑定控制台 Cookie」。
+`magpie plugin login vyceai` 也可以只走方式①：key 必填、控制台 Cookie 可选（只影响额度卡片，对话不受影响）。
 
-### 读取本机浏览器登录（自动建 API Key）
+### 方式②：读取本机浏览器登录（自动建 API Key）
 
-浏览器里已经登录过 `vyceai.com` 时选这一项：插件会直接读取本机 Chrome / Edge / Brave / Chromium 里已登录的 vyceai 会话（`vyce_session`），自动创建 API Key。
+浏览器里已经登录过 `vyceai.com` 时选这一项：插件直接读本机 Chrome / Edge / Brave / Chromium 里已登录的 vyceai 会话（`vyce_session`），自动创建 API Key。
 
-**需要先完全退出浏览器**（含后台/托盘进程）：
+**必须在浏览器完全退出后才有效**：Chrome 127+ 的 cookie 是 App-Bound Encryption（v20），浏览器运行中 cookie 文件还被独占锁定 —— 任何非管理员进程都读不到；把 profile 复制到别处 cookie 会全部失效。这是系统限制，不是插件 bug。
 
-1. 先检测浏览器是否在运行；在运行就直接报错提示“请先完全退出”，且绝不会自己 kill 浏览器。
-2. 浏览器退出后，在同一个 user-data-dir 上临时起一个无头实例（随机端口、`--headless=new`），用 CDP 读出该 profile 的 cookie。不复制 profile、不动日常浏览器数据；因为 Chrome/Edge 159 的 cookie 是 App-Bound Encryption，复制到别处会解不开。
-3. 用通过校验的 `vyce_session` 调 `GET /api/me`，`user` 非空才算命中；命中后调 `POST /api/keys` 建一把名为 `magpie-vyceai` 的 Key。
-4. 收尾用 CDP `Browser.close` 关掉临时无头实例；超时未退时才按插件自己 spawn 的 PID 兜底结束。
+1. 不预检进程名：直接对每个候选 profile 起一个临时无头实例（随机端口、`--headless=new`）。
+2. 起不来 / 端口不就绪 / 起来就退 → 记为「该 profile 被占用（浏览器可能还开着）」，继续试下一个候选 —— 不会因为 Edge 常驻后台就把整个流程判死。
+3. 起来后用 CDP 读 cookie → 校验 `GET /api/me` → `POST /api/keys` 建一把名为 `magpie-vyceai` 的 Key。
+4. 收尾用 CDP `Browser.close`，超时未退才按插件自己 spawn 的 PID 兜底结束。
 
-未命中时会把每个浏览器/profile 的原因（“正在运行”“没有 vyceai 登录”“会话已失效”“读取失败”）拼进报错，方便判断卡在哪一步。
+浏览器关不掉（标签页太多）就改用下面的 **方式③** 或 **方式⑤**。
 
-浏览器没有登录过 vyceai、或当前环境取不到浏览器进程状态时，改用下面的「粘贴控制台 Cookie」。
+### 方式③：受控浏览器登录（不动日常浏览器，自动建 Key）
 
-### 粘贴控制台 Cookie（自动建 Key）
+插件用自己的持久 profile（win32 `%LOCALAPPDATA%\magpie-vyceai`，其它平台 `~/.cache/magpie-vyceai`），完全不碰你日常浏览器的标签页：
+
+1. 已有 `Network\Cookies` 时先无头静默读，命中就建 Key —— 通常第二次开始不用再登录。
+2. 没有命中就开一个独立小窗（1000×780）让你在小窗里登录一次；每 800ms 轮询一次 cookie。
+3. 拿到 `vyce_session` → 校验 → 建 Key → 自动关窗；上限 5 分钟。
+4. 你手动关掉小窗会立刻报「登录窗口已关闭」，不会傻等 5 分钟。
+
+### 方式④：粘贴控制台 Cookie（自动建 Key）
 
 粘贴 `vyceai.com` 的 `vyce_session`（或整条 Cookie 头），插件校验 `/api/me` 通过后同样自动建 Key；Cookie 无效会直接报错，不会留下半截凭据。
+
+### 方式⑤：浏览器扩展桥（推荐给不想关浏览器的人）
+
+扩展的 `chrome.cookies` 权限由浏览器授权，能读 HttpOnly，也不受 App-Bound 加密影响 —— 这是唯一「不关浏览器、读真实本机 profile、不注入进程」的正规路线。
+
+加载扩展（只需一次）：
+
+1. 浏览器地址栏打开 `chrome://extensions`，打开右上角「开发者模式」。
+2. 点「加载已解压的扩展程序」，选择 **插件目录下的 `extension/`**（登录时插件会把绝对路径写进提示里，直接照抄）。
+3. 在浏览器里登录着 vyceai 的状态下，点工具栏的扩展图标「Vyce AI 登录态桥（Magpie）」→ 「发送 vyceai 登录态给 Magpie」。
+
+扩展只做一件事：把 `vyceai.com` 域的 cookie POST 到本机 `127.0.0.1` 的 17999 / 17998 / 17997（第一个能连上的就用），**不上传任何第三方**；插件收到后校验 `/api/me` 并建 Key，最多等 120 秒。
+
+若提示「Magpie 没在等」，说明插件还没进入等待状态：先在 Magpie 里点这一项登录，再点扩展按钮。
 
 ## 站点实测参数（2026-12-28）
 
