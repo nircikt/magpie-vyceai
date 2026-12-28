@@ -36,28 +36,21 @@ check(typeof hooks.auth?.checkin === "function", "checkin 显式 inactive")
   check(!hooks.auth.methods[0]?.prompts?.[0]?.message?.includes("signup?ref="), "登录提示不显式显示邀请码")
   check(!action?.message?.includes("邀请"), "动作文案不显式提及邀请")
 
-// 登录方式：⓪ 自动读 Chrome 登录 ① API key ② 读本机真实 profile ③ 受控浏览器小窗 ④ 粘贴 Cookie
-check(hooks.auth.methods.length === 5, "登录方式五个")
+// 登录方式只有两种：⓪ 自动读 Chrome 登录（无 prompts）① 手动 API key
+check(hooks.auth.methods.length === 2, "登录方式两个")
 {
   const mAuto = hooks.auth.methods[0]
   check(mAuto?.type === "oauth" && String(mAuto?.label ?? "").includes("Chrome"), "methods[0] 自动读 Chrome")
   check(mAuto?.prompts === undefined, "methods[0] 零输入（无 prompts）")
-  const mApi = hooks.auth.methods.find((m) => m?.type === "api")
-  check(mApi?.type === "api" && typeof mApi.authorize === "function", "仍有 API key 方式")
-  for (const i of [0, 2, 3, 4]) {
-    const m = hooks.auth.methods[i]
-    check(m?.type === "oauth", `methods[${i}] 是 oauth`)
-    check(typeof m?.authorize === "function", `methods[${i}] 有 authorize`)
-    const out = m?.authorize({ cookie: "abc.def" }, {}) ?? {}
-    check(typeof out.callback === "function", `methods[${i}] authorize 返回 callback`)
-    check(out.method === "auto", `methods[${i}] method=auto`)
-    check(typeof out.url === "string" && out.url.startsWith("https://"), `methods[${i}] url 非空 https`)
-    check(typeof out.instructions === "string" && out.instructions.length > 0, `methods[${i}] instructions`)
-  }
-  const mCookie = hooks.auth.methods[4]
-  check(Array.isArray(mCookie?.prompts) && mCookie.prompts[0]?.key === "cookie", "methods[4] 有 cookie prompt")
-  check(mCookie?.authorize({}, {})?.type === "failed", "methods[4] 空 Cookie → failed")
-  check(String(hooks.auth.methods[3]?.label ?? "").includes("受控浏览器"), "methods[3] 是受控浏览器")
+  const out = mAuto?.authorize({}, {}) ?? {}
+  check(typeof out.callback === "function", "methods[0] authorize 返回 callback")
+  check(out.method === "auto", "methods[0] method=auto")
+  check(typeof out.url === "string" && out.url.startsWith("https://"), "methods[0] url 非空 https")
+  check(typeof out.instructions === "string" && out.instructions.length > 0, "methods[0] instructions")
+  const mApi = hooks.auth.methods[1]
+  check(mApi?.type === "api" && typeof mApi.authorize === "function", "methods[1] 是 API key")
+  check(mApi?.prompts?.[0]?.type === "password", "methods[1] 有 password prompt")
+  check(mApi?.authorize({ key: "short" })?.type === "failed", "methods[1] 短 key → failed")
 }
 }
 

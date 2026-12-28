@@ -1,7 +1,7 @@
 // 控制台接口单测：/api/me、/api/keys、粘贴 Cookie 登录 —— 全部离线 mock
 import test from "node:test"
 import assert from "node:assert/strict"
-import { me, createApiKey, cookieLogin, successItem, snippet, meUrl, keysUrl, KEY_NAME } from "../src/console.mjs"
+import { me, createApiKey, successItem, snippet, meUrl, keysUrl, KEY_NAME } from "../src/console.mjs"
 
 const COOKIE = "vyce_session=x"
 const JSON_HEADERS = { "content-type": "application/json" }
@@ -97,58 +97,4 @@ test("successItem: key/access 在顶层，type 最后写", () => {
   assert.equal(item.metadata.source, "cookie")
   assert.equal(item.metadata.cookieHeader, COOKIE)
   assert.equal(item.metadata.importedAt, new Date(0).toISOString())
-})
-
-test("cookieLogin: Cookie → me → 建 Key 成功项", async () => {
-  const { fetchImpl, calls } = recorder((url) => {
-    if (url.endsWith("/api/me")) return jsonRes({ user: { id: 11, email: "c@d.e" } })
-    return jsonRes({ secret: "sk-cookie", id: "kid-2" })
-  })
-  const out = await cookieLogin(COOKIE, { fetchImpl })
-  assert.equal(out.type, "success")
-  assert.equal(Object.keys(out).at(-1), "type")
-  assert.equal(out.key, "sk-cookie")
-  assert.equal(out.accountId, "c@d.e")
-  assert.equal(out.uid, "11")
-  assert.equal(out.metadata.source, "cookie")
-  assert.equal(out.metadata.keyId, "kid-2")
-  assert.equal(calls.length, 2)
-})
-
-test("cookieLogin: 空 Cookie → failed，不发请求", async () => {
-  let called = 0
-  const out = await cookieLogin("-", { fetchImpl: async () => { called++; return jsonRes({}) } })
-  assert.equal(out.type, "failed")
-  assert.equal(out.error, "请粘贴 Cookie")
-  assert.equal(called, 0)
-})
-
-test("cookieLogin: user=null → Cookie 无效", async () => {
-  const { fetchImpl } = recorder(() => jsonRes({ user: null }))
-  const out = await cookieLogin(COOKIE, { fetchImpl })
-  assert.equal(out.type, "failed")
-  assert.match(out.error, /Cookie 无效或已过期/)
-})
-
-test("cookieLogin: 建 Key 403 → failed 含状态码", async () => {
-  const { fetchImpl } = recorder((url) => url.endsWith("/api/me") ? jsonRes({ user: { id: 1 } }) : jsonRes({ error: "no" }, 403))
-  const out = await cookieLogin(COOKIE, { fetchImpl })
-  assert.equal(out.type, "failed")
-  assert.match(out.error, /403/)
-})
-
-test("cookieLogin: 网络异常 → failed 不抛", async () => {
-  const out = await cookieLogin(COOKIE, { fetchImpl: async () => { throw new Error("ECONNRESET") } })
-  assert.equal(out.type, "failed")
-  assert.match(out.error, /ECONNRESET/)
-})
-
-test("cookieLogin: 超时 → failed", async () => {
-  const out = await cookieLogin(COOKIE, {
-    fetchImpl: (url, init) => new Promise((_, reject) => {
-      init.signal?.addEventListener("abort", () => reject(new Error("aborted")))
-    }),
-    timeoutMs: 20,
-  })
-  assert.equal(out.type, "failed")
 })

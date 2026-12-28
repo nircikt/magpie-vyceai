@@ -87,17 +87,3 @@ export function successItem({ secret, id, user, cookieHeader, source, keyName = 
     },
   })
 }
-
-// 方式③：粘贴控制台 Cookie → 校验会话 → 新建 Key
-export async function cookieLogin(rawCookie, { signal, fetchImpl, base = SITE, timeoutMs, at } = {}) {
-  const cookie = normalizeCookie(rawCookie)
-  if (!cookie) return { type: "failed", error: "请粘贴 Cookie" }
-  try {
-    const { user } = await me(cookie, { fetchImpl, base, timeoutMs, signal })
-    if (!user) return { type: "failed", error: "Cookie 无效或已过期" }
-    const { secret, id } = await createApiKey(cookie, KEY_NAME, { fetchImpl, base, timeoutMs, signal })
-    return successItem({ secret, id, user, cookieHeader: cookie, source: "cookie", at })
-  } catch (error) {
-    return { type: "failed", error: String(error?.message ?? error ?? "登录失败").slice(0, 500) }
-  }
-}

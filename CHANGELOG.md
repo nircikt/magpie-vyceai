@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+
+- 精简登录方式：只保留「① 自动：读取 Chrome 登录状态」与「② Vyce AI API key」。删掉与新方案重复的三条 —— 读取本机浏览器登录（要退出浏览器）、受控浏览器登录（开小窗）、粘贴控制台 Cookie（手动复制），它们与新方式做的是同一件事：拿 vyce_session 换 Key。
+- 删除 `src/browser.mjs`、`src/cdp.mjs`、`src/controlled.mjs` 与对应两个单测文件（约 30 个用例），插件不再 spawn 任何浏览器、不再需要 CDP。
+- `src/console.mjs` 移除 `cookieLogin`（只被已删除的粘贴方式使用）。
+- `scripts/check.mjs` 与契约测试同步为 2 种登录方式：methods[0] oauth 零输入、methods[1] api。
+- README 登录章节重写为两种方式 + 自动登录原理 + bridge 一次性安装说明。
+
 ## 1.1.0 (2026-12-28)
 
 - 新增登录方式⓪「自动：读取 Chrome 登录状态（零输入）」并排到 methods[0]：通过 magpie-cookie-bridge（MV3 扩展 + 本机回环 daemon）用 chrome.cookies 读取 vyceai.com 的登录 Cookie，校验 /api/me 后自动 POST /api/keys 建 Key。

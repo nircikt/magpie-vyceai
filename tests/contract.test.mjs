@@ -45,7 +45,7 @@ test("entry exports exactly one factory and returns complete hooks", async () =>
   assert.ok(!signup.message.includes(REFERRAL_CODE))
   const { SIGNUP_ACTIONS } = await import(new URL("src/usage.mjs", root))
   assert.ok(!SIGNUP_ACTIONS.some((a) => a.label.includes("邀请")))
-  assert.equal(hooks.auth.methods.length, 5)
+  assert.equal(hooks.auth.methods.length, 2)
   assert.equal(hooks.auth.methods[1].type, "api")
   for (const [i, m] of hooks.auth.methods.entries()) {
     if (m.type === "api") continue
@@ -57,9 +57,8 @@ test("entry exports exactly one factory and returns complete hooks", async () =>
     assert.ok(out.url.startsWith("https://vyceai.com/"))
     assert.ok(out.instructions.length > 0)
   }
-  assert.equal(hooks.auth.methods[4].prompts[0].key, "cookie")
-  assert.equal(hooks.auth.methods[4].authorize({}, {}).type, "failed")
-  assert.match(hooks.auth.methods[3].label, /受控浏览器/)
+  assert.equal(hooks.auth.methods[1].prompts[0].key, "key")
+  assert.equal(hooks.auth.methods[1].authorize({ key: "short" }).type, "failed")
 })
 
 test("static config models satisfy capability contract", async () => {

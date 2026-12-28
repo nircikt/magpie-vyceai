@@ -8,9 +8,7 @@ import { tokenOf, normalizeToken, normalizeCookie, successOf, failedOf } from ".
 import { createRelay } from "./src/relay.mjs"
 import { createCatalogReader } from "./src/catalog.mjs"
 import { readUsage } from "./src/usage.mjs"
-import { browserCookieLogin, profileCandidates, vyceCookieHeader } from "./src/browser.mjs"
-import { controlledBrowserLogin, controlledProfileDir, findControlledExe } from "./src/controlled.mjs"
-import { cookieLogin, KEY_NAME } from "./src/console.mjs"
+import { KEY_NAME } from "./src/console.mjs"
 import { chromeBridgeLogin, bridgeHint } from "./src/chromelogin.mjs"
 import { errorResponse } from "./src/errors.mjs"
 
@@ -46,8 +44,8 @@ export const VyceAiPlugin = async (input, options) => {
 
       methods: [
         {
-          // 方式⓪（默认）：全程自动 —— 从本机 Chrome 读已登录会话，校验后自动建 Key。
-          // 不关浏览器、不粘 Cookie：Cookie 由 Chrome 扩展经本机回环 daemon 读出。
+          // 方式⓪（默认，也是唯一自动方式）：从本机 Chrome 读已登录会话，校验后自动建 Key。
+          // 不关浏览器、不粘 Cookie：Cookie 由 Chrome 扩展经本机回环 daemon 读出（chrome.cookies）。
           type: "oauth",
           label: "自动：读取 Chrome 登录状态（不用关浏览器，零输入）",
           authorize(_inputs, ctx = {}) {
@@ -63,6 +61,7 @@ export const VyceAiPlugin = async (input, options) => {
           },
         },
         {
+          // 兜底：手动填 API key（可选填控制台 Cookie 显示额度）
           type: "api",
           label: "Vyce AI API key（可选填控制台 Cookie 显示额度）",
           prompts: [
@@ -88,64 +87,6 @@ export const VyceAiPlugin = async (input, options) => {
               key,
               ...(cookie ? { metadata: { cookieHeader: cookie } } : {}),
             })
-          },
-        },
-        {
-          // 方式②：读取本机浏览器已登录的 vyceai 会话（浏览器需先退出），自动建 Key
-          type: "oauth",
-          label: "读取本机浏览器登录（自动建 API Key）",
-          authorize(_inputs, ctx = {}) {
-            return {
-              url: `${SITE}/dashboard`,
-              method: "auto",
-              instructions: "读取本机 Chrome/Edge 里已登录的 vyceai 会话并自动创建 API Key（浏览器需先完全退出，含后台/托盘）；读取期间会起一个临时无头实例，读完自动关闭。",
-              callback: (_code, cbCtx = {}) => browserCookieLogin({
-                signal: cbCtx?.signal ?? ctx?.signal,
-                deps: { fetchImpl },
-              }),
-            }
-          },
-        },
-        {
-          // 方式④：受控浏览器登录 —— 插件自己的持久 profile，不碰日常浏览器
-          type: "oauth",
-          label: "受控浏览器登录（不动日常浏览器，自动建 Key）",
-          authorize(_inputs, ctx = {}) {
-            return {
-              url: `${SITE}/dashboard`,
-              method: "auto",
-              instructions: "会在独立的小窗口里打开 vyceai；你登录一次就会自动创建 API Key 并关窗（不会动你日常浏览器的标签页）。",
-              callback: (_code, cbCtx = {}) => controlledBrowserLogin({
-                signal: cbCtx?.signal ?? ctx?.signal,
-                deps: { fetchImpl },
-              }),
-            }
-          },
-        },
-        {
-          // 方式③：兜底 —— 粘贴控制台 Cookie，校验后同样自动建 Key
-          type: "oauth",
-          label: "粘贴控制台 Cookie（自动建 Key）",
-          prompts: [
-            {
-              key: "cookie",
-              type: "password",
-              message: "vyceai 控制台 Cookie（F12 › Application › Cookies › vyceai.com 的 vyce_session，或整条 Cookie 头）",
-              validate: (v) => normalizeCookie(v) ? undefined : "请粘贴 Cookie",
-            },
-          ],
-          authorize(inputs, ctx = {}) {
-            const cookie = normalizeCookie(inputs?.cookie)
-            if (!cookie) return failedOf("请粘贴 Cookie")
-            return {
-              url: `${SITE}/dashboard`,
-              method: "auto",
-              instructions: "校验 Cookie 并新建 API Key…",
-              callback: (_code, cbCtx = {}) => cookieLogin(cookie, {
-                signal: cbCtx?.signal ?? ctx?.signal,
-                fetchImpl,
-              }),
-            }
           },
         },
       ],
@@ -190,9 +131,7 @@ export const VyceAiPlugin = async (input, options) => {
     _internal: {
       PROVIDER, PROVIDER_NAME, SITE, BASE, VERSION, KEY_NAME,
       REFERRAL_CODE, SIGNUP_URL,
-      browserCookieLogin, profileCandidates, vyceCookieHeader, cookieLogin,
       chromeBridgeLogin, bridgeHint,
-      controlledBrowserLogin, controlledProfileDir, findControlledExe,
       modelsForConfig, modelsForProvider, tokenOf, normalizeToken, normalizeCookie, successOf,
     },
   }
