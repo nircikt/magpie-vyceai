@@ -1,12 +1,18 @@
 # Changelog
 
+## 1.0.5 (2026-12-28)
+
+- 移除浏览器扩展桥（用户不需要）：删掉 `extension/`（manifest/popup）、`src/extension.mjs`、对应单测，以及登录方式里的「浏览器扩展桥」一项与 17999 端口服务。
+- 登录方式回到四种：① API key ② 读取本机浏览器登录 ③ 受控浏览器登录（不动日常浏览器） ④ 粘贴控制台 Cookie；② 的不预检进程修复与 ③ 的受控 profile 逻辑保持不变。
+- `files` 不再包含 `extension`；`scripts/check.mjs` 断言 `methods.length === 4`。
+
 ## 1.0.4 (2026-12-28)
 
 - 修 bug：方式②「读取本机浏览器登录」不再按进程名预检「浏览器正在运行」。Chrome 关窗后常驻 61 个后台进程、Edge 常驻 16 个，旧逻辑会直接判死整个流程。现在直接对每个候选 profile 起临时无头实例，起不来才记「该 profile 被占用（浏览器可能还开着）」并继续下一个候选；Edge 没登录也不会阻止 Chrome 的尝试。
 - 新增方式③「受控浏览器登录（不动日常浏览器，自动建 Key）」：用插件自己的持久 profile（win32 `%LOCALAPPDATA%\magpie-vyceai`，其它 `~/.cache/magpie-vyceai`）。有 Cookies 先无头静默读（复用登录态、不开窗），否则开独立小窗让用户登录一次，每 800ms 轮询 CDP 拿 `vyce_session` → 校验 → 建 Key → `Browser.close`；上限 5 分钟，手动关窗立刻失败。
 - 新增方式⑤「浏览器扩展桥」：随仓库发布 MV3 扩展（`extension/`，只申请 `cookies` 权限），popup 一键把 `vyceai.com` 的 cookie POST 到本机 `127.0.0.1` 的 17999/17998/17997；插件用 `node:http` 起临时服务接收，校验 `/api/me` 后建 Key，120 秒上限，带 CORS 预检与 64KB 请求体上限。
 - 方式④「粘贴控制台 Cookie」保留做兜底；五种登录方式的差异写进 README（②需完全退出浏览器，③不用关浏览器但开小窗，⑤不用关浏览器但需加载扩展）。
-- `successItem` 支持附加 metadata（`profileDir` / `extension`），成功项字段与 `type` 位置不变。
+- `successItem` 支持附加 metadata（`profileDir`），成功项字段与 `type` 位置不变。
 - 单测补齐：候选被占用时继续下一个、无头静默复用、开窗轮询成功、窗口提前关闭、超时、取消、扩展桥成功/无 session/超时/abort/CORS/端口回退/请求体上限、popup.js 端口回退；`methods.length === 5`。
 
 ## 1.0.3 (2026-12-28)

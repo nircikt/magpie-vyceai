@@ -1,6 +1,5 @@
 // Vyce AI magpie provider 插件 —— 只做装配，协议细节在 src/
 import { createRequire } from "node:module"
-import { fileURLToPath } from "node:url"
 import {
   PROVIDER, PROVIDER_NAME, SITE, BASE, ICON, SDK,
   REFERRAL_CODE, SIGNUP_URL, modelsForConfig, modelsForProvider,
@@ -11,14 +10,12 @@ import { createCatalogReader } from "./src/catalog.mjs"
 import { readUsage } from "./src/usage.mjs"
 import { browserCookieLogin, profileCandidates, vyceCookieHeader } from "./src/browser.mjs"
 import { controlledBrowserLogin, controlledProfileDir, findControlledExe } from "./src/controlled.mjs"
-import { extensionBridgeLogin, EXT_PORT_BASE, EXT_PORTS } from "./src/extension.mjs"
 import { cookieLogin, KEY_NAME } from "./src/console.mjs"
 import { errorResponse } from "./src/errors.mjs"
 
 const VERSION = createRequire(import.meta.url)("./package.json").version
 const USER_AGENT = `magpie-vyceai/${VERSION}`
 const getHeaders = () => ({ "user-agent": USER_AGENT })
-const EXTENSION_DIR = fileURLToPath(new URL("./extension", import.meta.url))
 
 export const VyceAiPlugin = async (input, options) => {
   const fetchImpl = typeof options?.fetch === "function" ? options.fetch : globalThis.fetch
@@ -133,24 +130,6 @@ export const VyceAiPlugin = async (input, options) => {
             }
           },
         },
-        {
-          // 方式⑤：浏览器扩展桥 —— 不关浏览器、读真实 profile 的登录态（由扩展的 chrome.cookies 授权）
-          type: "oauth",
-          label: "浏览器扩展桥（不关浏览器，自动建 Key）",
-          authorize(_inputs, ctx = {}) {
-            return {
-              url: `${SITE}/dashboard`,
-              method: "auto",
-              instructions:
-                `先在浏览器地址栏打开 chrome://extensions → 打开「开发者模式」→ 点「加载已解压的扩展程序」→ 选择目录：${EXTENSION_DIR}；` +
-                "然后点扩展图标「Vyce AI 登录态桥（Magpie）」→ 点「发送 vyceai 登录态给 Magpie」。本步最多等 120 秒。",
-              callback: (_code, cbCtx = {}) => extensionBridgeLogin({
-                signal: cbCtx?.signal ?? ctx?.signal,
-                deps: { fetchImpl },
-              }),
-            }
-          },
-        },
       ],
 
       async loader(getAuth) {
@@ -195,7 +174,6 @@ export const VyceAiPlugin = async (input, options) => {
       REFERRAL_CODE, SIGNUP_URL,
       browserCookieLogin, profileCandidates, vyceCookieHeader, cookieLogin,
       controlledBrowserLogin, controlledProfileDir, findControlledExe,
-      extensionBridgeLogin, EXT_PORT_BASE, EXT_PORTS, EXTENSION_DIR,
       modelsForConfig, modelsForProvider, tokenOf, normalizeToken, normalizeCookie, successOf,
     },
   }

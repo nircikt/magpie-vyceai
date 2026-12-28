@@ -41,7 +41,7 @@ test("entry exports exactly one factory and returns complete hooks", async () =>
   assert.ok(!signup.message.includes(REFERRAL_CODE))
   const { SIGNUP_ACTIONS } = await import(new URL("src/usage.mjs", root))
   assert.ok(!SIGNUP_ACTIONS.some((a) => a.label.includes("邀请")))
-  assert.equal(hooks.auth.methods.length, 5)
+  assert.equal(hooks.auth.methods.length, 4)
   assert.equal(hooks.auth.methods[0].type, "api")
   for (const [i, m] of hooks.auth.methods.map((m, idx) => [idx, m]).slice(1)) {
     assert.equal(m.type, "oauth", `methods[${i}] 是 oauth`)
@@ -55,8 +55,6 @@ test("entry exports exactly one factory and returns complete hooks", async () =>
   assert.equal(hooks.auth.methods[3].prompts[0].key, "cookie")
   assert.equal(hooks.auth.methods[3].authorize({}, {}).type, "failed")
   assert.match(hooks.auth.methods[2].label, /受控浏览器/)
-  assert.match(hooks.auth.methods[4].label, /扩展/)
-  assert.match(hooks.auth.methods[4].authorize({}, {}).instructions, /extension/)
 })
 
 test("static config models satisfy capability contract", async () => {

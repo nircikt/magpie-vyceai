@@ -1,6 +1,6 @@
 // 发布前自检 —— 动态 import 真调用 + 契约真值断言 + 运行时行为探针
 // 用法：node scripts/check.mjs （exit 0 = 全过）
-import { existsSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -16,7 +16,6 @@ check(pkg.magpie?.providers?.vyceai?.id === "vyceai", "magpie.providers.vyceai")
 check(pkg.magpie?.maxConcurrency === 4, "maxConcurrency 4")
 check(Array.isArray(pkg.files) && pkg.files.includes("tests"), "files 含 tests")
 check(Array.isArray(pkg.files) && pkg.files.includes("scripts/check.mjs"), "files 含 scripts/check.mjs")
-check(Array.isArray(pkg.files) && pkg.files.includes("extension"), "files 含 extension")
 check(!(pkg.files ?? []).some((f) => f.includes("verify-release")), "发布工具不入包")
 
 const icon = pkg.magpie?.icon ?? ""
@@ -37,12 +36,12 @@ check(typeof hooks.auth?.checkin === "function", "checkin 显式 inactive")
   check(!hooks.auth.methods[0]?.prompts?.[0]?.message?.includes("signup?ref="), "登录提示不显式显示邀请码")
   check(!action?.message?.includes("邀请"), "动作文案不显式提及邀请")
 
-// 登录方式：① API key ② 读本机真实 profile ③ 受控浏览器小窗 ④ 粘贴 Cookie ⑤ 浏览器扩展桥
-check(hooks.auth.methods.length === 5, "登录方式五个")
+// 登录方式：① API key ② 读本机真实 profile ③ 受控浏览器小窗 ④ 粘贴 Cookie
+check(hooks.auth.methods.length === 4, "登录方式四个")
 {
   const mApi = hooks.auth.methods[0]
   check(mApi?.type === "api" && typeof mApi.authorize === "function", "methods[0] 仍是 API key")
-  for (const i of [1, 2, 3, 4]) {
+  for (const i of [1, 2, 3]) {
     const m = hooks.auth.methods[i]
     check(m?.type === "oauth", `methods[${i}] 是 oauth`)
     check(typeof m?.authorize === "function", `methods[${i}] 有 authorize`)
@@ -56,18 +55,6 @@ check(hooks.auth.methods.length === 5, "登录方式五个")
   check(Array.isArray(mCookie?.prompts) && mCookie.prompts[0]?.key === "cookie", "methods[3] 有 cookie prompt")
   check(mCookie?.authorize({}, {})?.type === "failed", "methods[3] 空 Cookie → failed")
   check(String(hooks.auth.methods[2]?.label ?? "").includes("受控浏览器"), "methods[2] 是受控浏览器")
-  check(String(hooks.auth.methods[4]?.label ?? "").includes("扩展"), "methods[4] 是扩展桥")
-  check(String(hooks.auth.methods[4]?.authorize({}, {})?.instructions ?? "").includes("extension"), "扩展桥说明含 extension 目录")
-}
-for (const f of ["extension/manifest.json", "extension/popup.html", "extension/popup.js"]) {
-  check(existsSync(join(root, f)), `extension 文件存在：${f}`)
-}
-{
-  const manifest = JSON.parse(readFileSync(join(root, "extension/manifest.json"), "utf8"))
-  check(manifest.manifest_version === 3, "扩展 manifest_version 3")
-  check(JSON.stringify(manifest.permissions) === JSON.stringify(["cookies"]), "扩展只申请 cookies 权限")
-  check(manifest.action?.default_popup === "popup.html", "扩展 popup 配置")
-  check(JSON.stringify(manifest.host_permissions ?? []) === JSON.stringify(["https://vyceai.com/*", "http://127.0.0.1/*"]), "扩展 host_permissions 限定 vyceai 与本机回环")
 }
 }
 
