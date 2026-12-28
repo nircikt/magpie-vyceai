@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-28)
+
+- 新增登录方式⓪「自动：读取 Chrome 登录状态（零输入）」并排到 methods[0]：通过 magpie-cookie-bridge（MV3 扩展 + 本机回环 daemon）用 chrome.cookies 读取 vyceai.com 的登录 Cookie，校验 /api/me 后自动 POST /api/keys 建 Key。
+  - 不关浏览器、不复制 Cookie：Chrome 127+ 的 App-Bound Encryption（v20）限制的是"读 profile 文件"，扩展走浏览器内部 API 不受影响。
+  - 插件侧零依赖实现 `src/bridge.mjs`：自动发现 daemon（MAGPIE_COOKIE_BRIDGE_DAEMON / %LOCALAPPDATA%\MagpieCookieBridge / npm -g / 同级仓库）、没在跑就 detached 拉起、token 取自 ~/.config/magpie/cookie-bridge/token、等扩展连上、按 RFC6265 语义拼 Cookie 头（path 前缀、secure、同名最长 path）。
+  - `src/chromelogin.mjs`：失败一律翻成可照做的中文提示（缺 daemon / 扩展未连上 / token 不匹配 / Chrome 里没有登录 Cookie）。
+- 登录方式共五种：⓪ 自动（Chrome）① API key ② 读本机真实 profile ③ 受控浏览器小窗 ④ 粘贴 Cookie；`scripts/check.mjs` 与契约测试同步到 5 种。
+- 新增 `tests/bridge.test.mjs`（12 个用例，全部离线假 daemon）：Cookie 头语义、token 认证、401/504 错误码、spawn 失败不崩进程、自动登录成功/无 Cookie/会话失效、提示文案。
+
 ## 1.0.5 (2026-12-28)
 
 - 移除浏览器扩展桥（用户不需要）：删掉 `extension/`（manifest/popup）、`src/extension.mjs`、对应单测，以及登录方式里的「浏览器扩展桥」一项与 17999 端口服务。

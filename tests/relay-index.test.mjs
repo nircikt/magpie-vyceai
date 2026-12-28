@@ -95,7 +95,10 @@ test("loader 注入 Bearer；未登录 401 + sign-in expired", async () => {
 
 test("login prompts 与 authorize 落盘形状", async () => {
   const hooks = await VyceAiPlugin({}, {})
-  const m = hooks.auth.methods[0]
+  // 第一个方法是「自动读取 Chrome 登录」（零输入），API key 方式仍在列表里
+  assert.equal(hooks.auth.methods[0].type, "oauth")
+  assert.match(hooks.auth.methods[0].label, /Chrome/)
+  const m = hooks.auth.methods.find((method) => method.type === "api")
   assert.equal(m.type, "api")
   assert.equal(m.prompts[0].type, "password")
   const ok = m.authorize({ key: "  Bearer sk-test-key-0001 ", cookie: "abc.def" })

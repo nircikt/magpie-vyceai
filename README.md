@@ -33,16 +33,36 @@ magpie provider on vyceai
 
 ## 登录
 
-四种方式，按「要不要关浏览器」挑一个：
+五种方式，按「要不要关浏览器 / 要不要动手」挑一个：
 
 | 方式 | 需要关浏览器 | 适合谁 |
 |---|---|---|
+| ⓪ 自动读取 Chrome 登录 | 不用 | **默认推荐**：零输入，点一下登录就完事 |
 | ① API key | – | 想最稳、手动建一把 |
 | ② 读取本机浏览器登录 | **要完全退出** | 愿意关浏览器、想直接复用日常登录态 |
-| ③ 受控浏览器登录 | 不用 | 浏览器开着、不想手动复制 cookie（推荐默认） |
+| ③ 受控浏览器登录 | 不用 | 不想装扩展、也不介意多开一个小窗 |
 | ④ 粘贴控制台 Cookie | 不用 | 手动复制 cookie 兜底 |
 
 `magpie plugin login vyceai` 也可以只走方式①：key 必填、控制台 Cookie 可选（只影响额度卡片，对话不受影响）。
+
+### 方式⓪：全自动（读取 Chrome 登录状态，零输入）
+
+在 magpie 里打开插件、点登录 → 选「自动：读取 Chrome 登录状态」，插件会：
+
+1. 找到本机 cookie bridge daemon，没在跑就自动拉起（不会弹窗、不需要你启动任何东西）；
+2. 通过装在你 Chrome 里的 **Magpie Cookie Bridge** 扩展，用 `chrome.cookies` 读出 `vyceai.com` 的登录 Cookie；
+3. 校验 `GET /api/me` → `POST /api/keys` 建一把 `magpie-vyceai` 的 Key → 直接登录完成。
+
+全程不关浏览器、不复制 Cookie、不下载驱动。**前提是装一次 bridge**（一次性）：
+
+```sh
+npm i -D github:nircikt/magpie-cookie-bridge
+pwsh -File node_modules/magpie-cookie-bridge/scripts/install.ps1   # 复制扩展 + daemon 运行时
+```
+
+再在 `chrome://extensions` 里「加载已解压的扩展程序」选它提示的目录即可（Chrome 139+ 不允许程序静默装扩展，这一步必须人工点一次）。之后 Chrome 保持运行、扩展保持启用，插件就能一直自动读。
+
+Bridge 仓库：<https://github.com/nircikt/magpie-cookie-bridge>。找不到 daemon 时可用 `MAGPIE_COOKIE_BRIDGE_DAEMON` 指向 `daemon/bridge.mjs`；Chrome 用的是自定义端口时设 `MAGPIE_COOKIE_BRIDGE_PORT`。
 
 ### 方式②：读取本机浏览器登录（自动建 API Key）
 
@@ -92,7 +112,7 @@ node --test tests/*.test.mjs
 ## 已知限制
 
 - 站点没有 Claude 模型，Anthropic 协议入口会映射到站点实际提供的模型。
-- 额度卡片依赖会话 Cookie（App-Bound 保护，需手动从浏览器复制），Cookie 过期需重新粘贴。
+- 额度卡片依赖会话 Cookie：装了 bridge 时由方式⓪ 自动取（App-Bound 保护下也能读）；否则只能手动从浏览器复制，Cookie 过期需重新粘贴。
 - 20 RPM / 4 并发是站点账号级硬限制，高并发 agent 需自行控制节奏；插件不绕过该限制。
 - 站点历史上有整站停服与模型 `paused` 机制，不适合作为唯一上游。
 

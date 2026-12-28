@@ -11,6 +11,7 @@ import { readUsage } from "./src/usage.mjs"
 import { browserCookieLogin, profileCandidates, vyceCookieHeader } from "./src/browser.mjs"
 import { controlledBrowserLogin, controlledProfileDir, findControlledExe } from "./src/controlled.mjs"
 import { cookieLogin, KEY_NAME } from "./src/console.mjs"
+import { chromeBridgeLogin, bridgeHint } from "./src/chromelogin.mjs"
 import { errorResponse } from "./src/errors.mjs"
 
 const VERSION = createRequire(import.meta.url)("./package.json").version
@@ -44,6 +45,23 @@ export const VyceAiPlugin = async (input, options) => {
       maxConcurrency: 4,                 // 实测站点允许 4 并发 / 20 req/min
 
       methods: [
+        {
+          // 方式⓪（默认）：全程自动 —— 从本机 Chrome 读已登录会话，校验后自动建 Key。
+          // 不关浏览器、不粘 Cookie：Cookie 由 Chrome 扩展经本机回环 daemon 读出。
+          type: "oauth",
+          label: "自动：读取 Chrome 登录状态（不用关浏览器，零输入）",
+          authorize(_inputs, ctx = {}) {
+            return {
+              url: `${SITE}/dashboard`,
+              method: "auto",
+              instructions: "正在从本机 Chrome 读取已登录的 vyce.ai 会话，并自动创建 API Key…",
+              callback: (_code, cbCtx = {}) => chromeBridgeLogin({
+                signal: cbCtx?.signal ?? ctx?.signal,
+                deps: { fetchImpl },
+              }),
+            }
+          },
+        },
         {
           type: "api",
           label: "Vyce AI API key（可选填控制台 Cookie 显示额度）",
@@ -173,6 +191,7 @@ export const VyceAiPlugin = async (input, options) => {
       PROVIDER, PROVIDER_NAME, SITE, BASE, VERSION, KEY_NAME,
       REFERRAL_CODE, SIGNUP_URL,
       browserCookieLogin, profileCandidates, vyceCookieHeader, cookieLogin,
+      chromeBridgeLogin, bridgeHint,
       controlledBrowserLogin, controlledProfileDir, findControlledExe,
       modelsForConfig, modelsForProvider, tokenOf, normalizeToken, normalizeCookie, successOf,
     },

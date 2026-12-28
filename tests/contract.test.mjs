@@ -35,26 +35,31 @@ test("entry exports exactly one factory and returns complete hooks", async () =>
   const { SIGNUP_URL, REFERRAL_CODE } = await import(new URL("src/provider.mjs", root))
   assert.equal(SIGNUP_URL, `https://vyceai.com/signup?ref=${REFERRAL_CODE}`)
   assert.ok(REFERRAL_CODE.length > 0)
-  const method = hooks.auth.methods[0]
-  assert.ok(!method.prompts[0].message.includes("signup?ref="))
-  assert.ok(!method.prompts[0].message.includes(REFERRAL_CODE))
+  // 第一种是零输入的「自动读取 Chrome 登录」；提示文案里不许出现邀请链接/邀请码
+  const auto = hooks.auth.methods[0]
+  assert.equal(auto.type, "oauth")
+  assert.equal(auto.prompts, undefined)
+  const apiMethod = hooks.auth.methods.find((m) => m.type === "api")
+  assert.ok(!apiMethod.prompts[0].message.includes("signup?ref="))
+  assert.ok(!apiMethod.prompts[0].message.includes(REFERRAL_CODE))
   assert.ok(!signup.message.includes(REFERRAL_CODE))
   const { SIGNUP_ACTIONS } = await import(new URL("src/usage.mjs", root))
   assert.ok(!SIGNUP_ACTIONS.some((a) => a.label.includes("邀请")))
-  assert.equal(hooks.auth.methods.length, 4)
-  assert.equal(hooks.auth.methods[0].type, "api")
-  for (const [i, m] of hooks.auth.methods.map((m, idx) => [idx, m]).slice(1)) {
+  assert.equal(hooks.auth.methods.length, 5)
+  assert.equal(hooks.auth.methods[1].type, "api")
+  for (const [i, m] of hooks.auth.methods.entries()) {
+    if (m.type === "api") continue
     assert.equal(m.type, "oauth", `methods[${i}] 是 oauth`)
     assert.equal(typeof m.authorize, "function")
-    const out = m.authorize({ cookie: "vyce_session=x" }, {})
+    const out = m.authorize({ cookie: "sid=test" }, {})
     assert.equal(typeof out.callback, "function")
     assert.equal(out.method, "auto")
     assert.ok(out.url.startsWith("https://vyceai.com/"))
     assert.ok(out.instructions.length > 0)
   }
-  assert.equal(hooks.auth.methods[3].prompts[0].key, "cookie")
-  assert.equal(hooks.auth.methods[3].authorize({}, {}).type, "failed")
-  assert.match(hooks.auth.methods[2].label, /受控浏览器/)
+  assert.equal(hooks.auth.methods[4].prompts[0].key, "cookie")
+  assert.equal(hooks.auth.methods[4].authorize({}, {}).type, "failed")
+  assert.match(hooks.auth.methods[3].label, /受控浏览器/)
 })
 
 test("static config models satisfy capability contract", async () => {
