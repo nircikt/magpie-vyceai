@@ -39,9 +39,24 @@ magpie provider on vyceai
 
 只填 key 也能正常 chat；不填 Cookie 时卡片显示「未绑定控制台 Cookie」。
 
-### 注册
+### 读取本机浏览器登录（自动建 API Key）
 
-额度卡片上有「注册新账号」按钮，点开即带邀请信息的注册页；邀请信息内置在链接里，登录提示和按钮文案都不显示邀请码。
+浏览器里已经登录过 `vyceai.com` 时选这一项：插件会直接读取本机 Chrome / Edge / Brave / Chromium 里已登录的 vyceai 会话（`vyce_session`），自动创建 API Key。
+
+**需要先完全退出浏览器**（含后台/托盘进程）：
+
+1. 先检测浏览器是否在运行；在运行就直接报错提示“请先完全退出”，且绝不会自己 kill 浏览器。
+2. 浏览器退出后，在同一个 user-data-dir 上临时起一个无头实例（随机端口、`--headless=new`），用 CDP 读出该 profile 的 cookie。不复制 profile、不动日常浏览器数据；因为 Chrome/Edge 159 的 cookie 是 App-Bound Encryption，复制到别处会解不开。
+3. 用通过校验的 `vyce_session` 调 `GET /api/me`，`user` 非空才算命中；命中后调 `POST /api/keys` 建一把名为 `magpie-vyceai` 的 Key。
+4. 收尾用 CDP `Browser.close` 关掉临时无头实例；超时未退时才按插件自己 spawn 的 PID 兜底结束。
+
+未命中时会把每个浏览器/profile 的原因（“正在运行”“没有 vyceai 登录”“会话已失效”“读取失败”）拼进报错，方便判断卡在哪一步。
+
+浏览器没有登录过 vyceai、或当前环境取不到浏览器进程状态时，改用下面的「粘贴控制台 Cookie」。
+
+### 粘贴控制台 Cookie（自动建 Key）
+
+粘贴 `vyceai.com` 的 `vyce_session`（或整条 Cookie 头），插件校验 `/api/me` 通过后同样自动建 Key；Cookie 无效会直接报错，不会留下半截凭据。
 
 ## 站点实测参数（2026-12-28）
 

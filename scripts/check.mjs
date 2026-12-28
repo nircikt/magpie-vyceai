@@ -35,6 +35,24 @@ check(typeof hooks.auth?.checkin === "function", "checkin 显式 inactive")
   check(action?.url?.startsWith("https://vyceai.com/signup?ref="), "signup 动作带邀请码")
   check(!hooks.auth.methods[0]?.prompts?.[0]?.message?.includes("signup?ref="), "登录提示不显式显示邀请码")
   check(!action?.message?.includes("邀请"), "动作文案不显式提及邀请")
+
+// 登录方式：① API key ② 浏览器窗口 ③ 粘贴 Cookie
+check(hooks.auth.methods.length === 3, "登录方式三个")
+{
+  const [mApi, mWindow, mCookie] = hooks.auth.methods
+  check(mApi?.type === "api" && typeof mApi.authorize === "function", "methods[0] 仍是 API key")
+  for (const [i, m] of [[1, mWindow], [2, mCookie]]) {
+    check(m?.type === "oauth", `methods[${i}] 是 oauth`)
+    check(typeof m?.authorize === "function", `methods[${i}] 有 authorize`)
+    const out = m?.authorize({ cookie: "vyce_session=x" }, {}) ?? {}
+    check(typeof out.callback === "function", `methods[${i}] authorize 返回 callback`)
+    check(out.method === "auto", `methods[${i}] method=auto`)
+    check(typeof out.url === "string" && out.url.startsWith("https://"), `methods[${i}] url 非空 https`)
+    check(typeof out.instructions === "string" && out.instructions.length > 0, `methods[${i}] instructions`)
+  }
+  check(Array.isArray(mCookie?.prompts) && mCookie.prompts[0]?.key === "cookie", "methods[2] 有 cookie prompt")
+  check(mCookie?.authorize({}, {})?.type === "failed", "methods[2] 空 Cookie → failed")
+}
 }
 
 const cfg = {}

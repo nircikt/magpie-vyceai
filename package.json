@@ -1,6 +1,6 @@
 {
   "name": "magpie-vyceai",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Original magpie provider plugin for Vyce AI: dynamic model catalog, OpenAI/Anthropic dual protocol, daily token quota card",
   "type": "module",
   "main": "./index.mjs",

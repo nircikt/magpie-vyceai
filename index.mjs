@@ -1,13 +1,15 @@
 // Vyce AI magpie provider 插件 —— 只做装配，协议细节在 src/
 import { createRequire } from "node:module"
 import {
-  PROVIDER, PROVIDER_NAME, BASE, ICON, SDK,
+  PROVIDER, PROVIDER_NAME, SITE, BASE, ICON, SDK,
   REFERRAL_CODE, SIGNUP_URL, modelsForConfig, modelsForProvider,
 } from "./src/provider.mjs"
 import { tokenOf, normalizeToken, normalizeCookie, successOf, failedOf } from "./src/auth.mjs"
 import { createRelay } from "./src/relay.mjs"
 import { createCatalogReader } from "./src/catalog.mjs"
 import { readUsage } from "./src/usage.mjs"
+import { browserCookieLogin, profileCandidates, vyceCookieHeader } from "./src/browser.mjs"
+import { cookieLogin, KEY_NAME } from "./src/console.mjs"
 import { errorResponse } from "./src/errors.mjs"
 
 const VERSION = createRequire(import.meta.url)("./package.json").version
@@ -69,6 +71,48 @@ export const VyceAiPlugin = async (input, options) => {
             })
           },
         },
+        {
+          // 方式②：读取本机浏览器已登录的 vyceai 会话（浏览器需先退出），自动建 Key
+          type: "oauth",
+          label: "读取本机浏览器登录（自动建 API Key）",
+          authorize(_inputs, ctx = {}) {
+            return {
+              url: `${SITE}/dashboard`,
+              method: "auto",
+              instructions: "读取本机 Chrome/Edge 里已登录的 vyceai 会话并自动创建 API Key（浏览器需先完全退出，含后台/托盘）；读取期间会起一个临时无头实例，读完自动关闭。",
+              callback: (_code, cbCtx = {}) => browserCookieLogin({
+                signal: cbCtx?.signal ?? ctx?.signal,
+                deps: { fetchImpl },
+              }),
+            }
+          },
+        },
+        {
+          // 方式③：兜底 —— 粘贴控制台 Cookie，校验后同样自动建 Key
+          type: "oauth",
+          label: "粘贴控制台 Cookie（自动建 Key）",
+          prompts: [
+            {
+              key: "cookie",
+              type: "password",
+              message: "vyceai 控制台 Cookie（F12 › Application › Cookies › vyceai.com 的 vyce_session，或整条 Cookie 头）",
+              validate: (v) => normalizeCookie(v) ? undefined : "请粘贴 Cookie",
+            },
+          ],
+          authorize(inputs, ctx = {}) {
+            const cookie = normalizeCookie(inputs?.cookie)
+            if (!cookie) return failedOf("请粘贴 Cookie")
+            return {
+              url: `${SITE}/dashboard`,
+              method: "auto",
+              instructions: "校验 Cookie 并新建 API Key…",
+              callback: (_code, cbCtx = {}) => cookieLogin(cookie, {
+                signal: cbCtx?.signal ?? ctx?.signal,
+                fetchImpl,
+              }),
+            }
+          },
+        },
       ],
 
       async loader(getAuth) {
@@ -109,8 +153,9 @@ export const VyceAiPlugin = async (input, options) => {
     },
 
     _internal: {
-      PROVIDER, PROVIDER_NAME, BASE, VERSION,
+      PROVIDER, PROVIDER_NAME, SITE, BASE, VERSION, KEY_NAME,
       REFERRAL_CODE, SIGNUP_URL,
+      browserCookieLogin, profileCandidates, vyceCookieHeader, cookieLogin,
       modelsForConfig, modelsForProvider, tokenOf, normalizeToken, normalizeCookie, successOf,
     },
   }

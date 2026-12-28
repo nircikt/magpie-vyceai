@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.3 (2026-12-28)
+
+- 新增登录方式②「读取本机浏览器登录（自动建 API Key）」：读取本机 Chrome / Edge / Brave / Chromium 真实 profile 里已登录的 vyceai 会话，自动建 Key。
+  - 先检测该浏览器是否在运行（tasklist / ps，绝不自己 kill 用户浏览器）：在运行就直接报错让用户完全退出后再试。
+  - 浏览器退出后，在同一 user-data-dir 上起临时无头实例（随机端口，--headless=new），用 CDP Network.getAllCookies 取 vyce_session（不复制 profile，避免 App-Bound Encryption 丢 cookie），用插件 fetch 校验 /api/me 后 POST /api/keys。
+  - 收尾用 CDP Browser.close，超时未退才按自己的 PID 兜底；失败时把每个候选的原因（正在运行 / 没有 vyceai 登录 / 会话失效 / 读取失败）拼成报错。
+- 新增登录方式③「粘贴控制台 Cookie（自动建 Key）」：校验 /api/me 后同样建 Key，作为没有浏览器或浏览器登录态不可用时的兜底。
+- 新增 src/browser.mjs、src/cdp.mjs（CDP / 端口 / 子进程收尾，全部可注入依赖）、src/console.mjs（me、createApiKey、cookieLogin、successItem）。
+- 原有 API key 方式（methods[0]）行为不变。
 ## 1.0.2 (2026-12-28)
 
 - 邀请改为隐性：删掉登录提示里的邀请链接文案、按钮标签与动作文案不再提邀请，注册链接仍内置邀请参数（只在打开的 URL 里）。
