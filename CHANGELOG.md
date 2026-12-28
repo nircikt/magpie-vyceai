@@ -6,6 +6,7 @@
   - 新增 `src/keycache.mjs`：按账号（邮箱）把 Key 存到 `%LOCALAPPDATA%\\magpie-vyceai\\vyceai-keys.json`（其它平台 `~/.cache/magpie-vyceai/`，可用 `MAGPIE_VYCEAI_KEY_CACHE` 覆盖）。
   - `chromeBridgeLogin` 现在先查缓存：命中且 `GET /v1/models` 返回非 401/403 就直接复用（`metadata.reused = true`），**不再创建 Key**；只有缓存没有、或缓存里的 Key 明确失效时才建一次并写回缓存。
   - 校验 Key 时网络异常按「仍然有效」处理，避免断网时误建一堆 Key。
+- 同一账号重复登录（含先登出再登录）只会更新 magpie 里那一条账号记录，不再新增账号条目：实测登出后重登，条目数 0 → 1，Key 复用缓存里那把，站点上 `magpie-vyceai` 始终保持 1 把有效 Key。
 - 新增 `tests/keycache.test.mjs` 与 4 个复用用例（首次建+写缓存、第二次复用不建、401 才重建、网络异常不重建）。
 
 ## 1.2.0 (2026-12-28)

@@ -56,6 +56,8 @@ magpie plugin login vyceai 1
 
 Chrome 127+ 的 cookie 是 App-Bound Encryption（v20）：从磁盘读 profile 会被加密挡住，但扩展走浏览器内部 API，不受影响 —— 所以**不用关浏览器、不用复制 cookie**。
 
+同一账号再次登录（或先登出再登录）只会更新那一条账号记录、复用同一把 Key，不会在 magpie 里堆账号，也不会在站点上堆 Key。
+
 ### 一次性前提：装 bridge
 
 ```sh
