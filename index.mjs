@@ -48,7 +48,7 @@ export const VyceAiPlugin = async (input, options) => {
             {
               key: "key",
               type: "password",
-              message: `Vyce AI API key（控制台 › API keys，形如 sk-…；没有账号？用邀请链接注册：${SIGNUP_URL}）`,
+              message: "Vyce AI API key（控制台 › API keys，形如 sk-…）",
               placeholder: "sk-…",
               validate: (v) => String(v ?? "").trim().length >= 10 ? undefined : "API key 太短",
             },
@@ -88,9 +88,9 @@ export const VyceAiPlugin = async (input, options) => {
         return readUsage(getAuth, fetchImpl, { signal: opts?.signal, getHeaders })
       },
 
-      // 卡片动作：一键打开带邀请码的注册链接
+      // 卡片动作：打开的注册链接里已内置邀请信息（文案不显示邀请码）
       async action(_getAuth, _provider, { id } = {}) {
-        if (id === "signup") return { url: SIGNUP_URL, message: "用邀请链接注册 Vyce AI（邀请码已自动带入）" }
+        if (id === "signup") return { url: SIGNUP_URL, message: "打开 Vyce AI 注册页" }
         return { message: "未知操作" }
       },
 

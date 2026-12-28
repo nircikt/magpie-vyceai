@@ -36,7 +36,11 @@ test("entry exports exactly one factory and returns complete hooks", async () =>
   assert.equal(SIGNUP_URL, `https://vyceai.com/signup?ref=${REFERRAL_CODE}`)
   assert.ok(REFERRAL_CODE.length > 0)
   const method = hooks.auth.methods[0]
-  assert.ok(method.prompts[0].message.includes("signup?ref="))
+  assert.ok(!method.prompts[0].message.includes("signup?ref="))
+  assert.ok(!method.prompts[0].message.includes(REFERRAL_CODE))
+  assert.ok(!signup.message.includes(REFERRAL_CODE))
+  const { SIGNUP_ACTIONS } = await import(new URL("src/usage.mjs", root))
+  assert.ok(!SIGNUP_ACTIONS.some((a) => a.label.includes("邀请")))
 })
 
 test("static config models satisfy capability contract", async () => {

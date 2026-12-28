@@ -33,7 +33,8 @@ check(typeof hooks.auth?.checkin === "function", "checkin 显式 inactive")
 {
   const action = await hooks.auth.action(async () => ({}), {}, { id: "signup" })
   check(action?.url?.startsWith("https://vyceai.com/signup?ref="), "signup 动作带邀请码")
-  check(hooks.auth.methods[0]?.prompts?.[0]?.message?.includes("signup?ref="), "登录提示带邀请码")
+  check(!hooks.auth.methods[0]?.prompts?.[0]?.message?.includes("signup?ref="), "登录提示不显式显示邀请码")
+  check(!action?.message?.includes("邀请"), "动作文案不显式提及邀请")
 }
 
 const cfg = {}

@@ -4,7 +4,7 @@ import { cookieOf, tokenOf } from "./auth.mjs"
 
 export const USAGE_TIMEOUT_MS = 10_000
 // 卡片按钮最多 4 个；这里只给 1 个带邀请码的注册入口
-export const SIGNUP_ACTIONS = [{ id: "signup", label: "注册新账号（邀请码已带入）" }]
+export const SIGNUP_ACTIONS = [{ id: "signup", label: "注册新账号" }]
 
 export function fmtTokens(n) {
   if (!Number.isFinite(n)) return "—"
