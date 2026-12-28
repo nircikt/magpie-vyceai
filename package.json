@@ -1,6 +1,6 @@
 {
   "name": "magpie-vyceai",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Original magpie provider plugin for Vyce AI: one-click auto login from Chrome (zero input), dynamic model catalog, OpenAI/Anthropic dual protocol, daily token quota card",
   "type": "module",
   "main": "./index.mjs",

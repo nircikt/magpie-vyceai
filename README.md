@@ -52,7 +52,7 @@ magpie plugin login vyceai 1
 
 1. 插件找本机 cookie bridge daemon（`%LOCALAPPDATA%\MagpieCookieBridge\daemon\bridge.mjs`，或 `MAGPIE_COOKIE_BRIDGE_DAEMON`），没在跑就自己拉起，不弹窗；
 2. 经装在你 Chrome 里的 **Magpie Cookie Bridge** 扩展，用 `chrome.cookies` 读出 `vyceai.com` 的登录 Cookie（`vyce_session` / `vyce_did`）；
-3. `GET /api/me` 校验会话 → `POST /api/keys` 建一把名为 `magpie-vyceai` 的 Key → 登录完成。
+3. `GET /api/me` 校验会话；Key 先查本机缓存（`%LOCALAPPDATA%\magpie-vyceai\vyceai-keys.json`），命中且仍有效就直接复用 —— **同一个账号不会重复建 Key**；只有没有缓存或缓存的 Key 已失效（401/403）才 `POST /api/keys` 建一把，并写回缓存。
 
 Chrome 127+ 的 cookie 是 App-Bound Encryption（v20）：从磁盘读 profile 会被加密挡住，但扩展走浏览器内部 API，不受影响 —— 所以**不用关浏览器、不用复制 cookie**。
 

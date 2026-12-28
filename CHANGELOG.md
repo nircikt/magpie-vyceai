@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 (2026-12-28)
+
+- 修「同一个账号反复登录会一直新建 API Key」：站点 `POST /api/keys` 只在创建时返回一次 secret，之后 `/api/dashboard` 里的列表只有掩码（`sk-vyce-…6b22`），所以「已有就别再建」只能靠本机缓存。
+  - 新增 `src/keycache.mjs`：按账号（邮箱）把 Key 存到 `%LOCALAPPDATA%\\magpie-vyceai\\vyceai-keys.json`（其它平台 `~/.cache/magpie-vyceai/`，可用 `MAGPIE_VYCEAI_KEY_CACHE` 覆盖）。
+  - `chromeBridgeLogin` 现在先查缓存：命中且 `GET /v1/models` 返回非 401/403 就直接复用（`metadata.reused = true`），**不再创建 Key**；只有缓存没有、或缓存里的 Key 明确失效时才建一次并写回缓存。
+  - 校验 Key 时网络异常按「仍然有效」处理，避免断网时误建一堆 Key。
+- 新增 `tests/keycache.test.mjs` 与 4 个复用用例（首次建+写缓存、第二次复用不建、401 才重建、网络异常不重建）。
+
 ## 1.2.0 (2026-12-28)
 
 - 精简登录方式：只保留「① 自动：读取 Chrome 登录状态」与「② Vyce AI API key」。删掉与新方案重复的三条 —— 读取本机浏览器登录（要退出浏览器）、受控浏览器登录（开小窗）、粘贴控制台 Cookie（手动复制），它们与新方式做的是同一件事：拿 vyce_session 换 Key。
